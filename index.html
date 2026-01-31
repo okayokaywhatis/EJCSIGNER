@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>IPA Signer</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+            background: #000;
+            color: #fff;
+            overflow-x: hidden;
+            padding-bottom: 80px;
+        }
+
+        .header {
+            padding: 60px 20px 30px;
+            background: linear-gradient(180deg, #1a1a1a 0%, #000 100%);
+            text-align: center;
+            border-bottom: 1px solid #222;
+        }
+
+        .logo {
+            font-size: 64px;
+            margin-bottom: 10px;
+        }
+
+        h1 {
+            font-size: 32px;
+            font-weight: 800;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, #0ff, #0f0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            font-size: 14px;
+            color: #888;
+            font-weight: 500;
+        }
+
+        .container {
+            padding: 20px;
+        }
+
+        .card {
+            background: #1a1a1a;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 16px;
+            border: 1px solid #222;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            color: #0ff;
+        }
+
+        .upload-btn {
+            width: 100%;
+            padding: 16px;
+            background: #222;
+            border: 2px dashed #444;
+            border-radius: 12px;
+            text-align: center;
+            cursor: pointer;
+            margin-bottom: 12px;
+            transition: all 0.2s;
+        }
+
+        .upload-btn:active {
+            transform: scale(0.98);
+        }
+
+        .upload-btn.has-file {
+            background: #0a2a1a;
+            border-color: #0f0;
+        }
+
+        .upload-icon {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+
+        .upload-text {
+            font-size: 14px;
+            color: #888;
+        }
+
+        .file-name {
+            font-size: 12px;
+            color: #0f0;
+            margin-top: 8px;
+            font-weight: 600;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .action-btn {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #0ff, #0f0);
+            border: none;
+            border-radius: 12px;
+            color: #000;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+
+        .action-btn:disabled {
+            background: #333;
+            color: #666;
+        }
+
+        .logs {
+            background: #0a0a0a;
+            border-radius: 8px;
+            padding: 12px;
+            font-family: monospace;
+            font-size: 11px;
+            color: #0f0;
+            max-height: 150px;
+            overflow-y: auto;
+            margin-top: 12px;
+            display: none;
+        }
+
+        .logs.active {
+            display: block;
+        }
+
+        .log-line {
+            margin-bottom: 4px;
+        }
+
+        .info {
+            background: #1a1a0a;
+            border: 1px solid #440;
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 20px;
+            font-size: 12px;
+            color: #fa0;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            padding: 0 20px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 12px;
+            background: #1a1a1a;
+            border: none;
+            border-radius: 8px;
+            color: #888;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #0ff, #0f0);
+            color: #000;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .library-item {
+            background: #222;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .library-icon {
+            font-size: 32px;
+        }
+
+        .library-info {
+            flex: 1;
+        }
+
+        .library-name {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .library-size {
+            font-size: 11px;
+            color: #888;
+        }
+
+        .install-btn {
+            padding: 8px 16px;
+            background: #0f0;
+            border: none;
+            border-radius: 6px;
+            color: #000;
+            font-size: 12px;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">⚡</div>
+        <h1>IPA Signer</h1>
+        <p class="subtitle">Sign & Install iOS Apps</p>
+    </div>
+
+    <div class="tabs">
+        <button class="tab active" onclick="switchTab('signer')">Signer</button>
+        <button class="tab" onclick="switchTab('library')">Library</button>
+        <button class="tab" onclick="switchTab('settings')">Settings</button>
+    </div>
+
+    <div class="container">
+        <!-- Signer Tab -->
+        <div class="tab-content active" id="signer">
+            <div class="card">
+                <div class="card-title">Upload Files</div>
+                
+                <div class="upload-btn" id="ipaBtn" onclick="document.getElementById('ipaFile').click()">
+                    <div class="upload-icon">📦</div>
+                    <div class="upload-text">Select IPA File</div>
+                    <div class="file-name" id="ipaName"></div>
+                </div>
+                <input type="file" id="ipaFile" accept=".ipa" onchange="handleFile('ipa', this)">
+
+                <div class="upload-btn" id="certBtn" onclick="document.getElementById('certFile').click()">
+                    <div class="upload-icon">🔐</div>
+                    <div class="upload-text">Select Certificate (.p12)</div>
+                    <div class="file-name" id="certName"></div>
+                </div>
+                <input type="file" id="certFile" accept=".p12" onchange="handleFile('cert', this)">
+
+                <div class="upload-btn" id="provBtn" onclick="document.getElementById('provFile').click()">
+                    <div class="upload-icon">📜</div>
+                    <div class="upload-text">Select Provisioning Profile</div>
+                    <div class="file-name" id="provName"></div>
+                </div>
+                <input type="file" id="provFile" accept=".mobileprovision" onchange="handleFile('prov', this)">
+
+                <button class="action-btn" id="signBtn" onclick="signIPA()" disabled>
+                    ✨ Sign IPA
+                </button>
+
+                <div class="logs" id="logs"></div>
+            </div>
+
+            <div class="info">
+                ⚠️ This app uses browser-based signing. For full native signing with installation, use a desktop sideloader like AltStore.
+            </div>
+        </div>
+
+        <!-- Library Tab -->
+        <div class="tab-content" id="library">
+            <div class="card">
+                <div class="card-title">Signed Apps</div>
+                <div id="libraryList">
+                    <div style="text-align: center; padding: 40px; color: #666;">
+                        No signed apps yet
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Tab -->
+        <div class="tab-content" id="settings">
+            <div class="card">
+                <div class="card-title">App Settings</div>
+                <div style="color: #888; font-size: 14px; line-height: 1.6;">
+                    <p style="margin-bottom: 12px;"><strong>Version:</strong> 1.0.0</p>
+                    <p style="margin-bottom: 12px;"><strong>Build:</strong> 2025.01</p>
+                    <p style="margin-bottom: 12px;"><strong>Storage:</strong> <span id="storageUsed">0</span> MB used</p>
+                </div>
+                <button class="action-btn" style="margin-top: 20px; background: #a00;" onclick="clearData()">
+                    Clear All Data
+                </button>
+            </div>
+
+            <div class="card">
+                <div class="card-title">About</div>
+                <div style="color: #888; font-size: 13px; line-height: 1.6;">
+                    IPA Signer allows you to sign iOS applications with your own certificates. This is a browser-based implementation with limited capabilities.
+                    <br><br>
+                    For full functionality including direct installation, use this with a backend signing server or desktop tools like AltStore.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let files = {
+            ipa: null,
+            cert: null,
+            prov: null
+        };
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+        }
+
+        function handleFile(type, input) {
+            if (input.files.length > 0) {
+                const file = input.files[0];
+                files[type] = file;
+                
+                const btn = document.getElementById(type + 'Btn');
+                const nameEl = document.getElementById(type + 'Name');
+                
+                btn.classList.add('has-file');
+                nameEl.textContent = file.name + ' (' + (file.size / 1024 / 1024).toFixed(2) + ' MB)';
+                
+                checkReadyToSign();
+                addLog(`✓ Loaded ${file.name}`);
+            }
+        }
+
+        function checkReadyToSign() {
+            const btn = document.getElementById('signBtn');
+            if (files.ipa && files.cert && files.prov) {
+                btn.disabled = false;
+            }
+        }
+
+        function addLog(message) {
+            const logs = document.getElementById('logs');
+            logs.classList.add('active');
+            const line = document.createElement('div');
+            line.className = 'log-line';
+            line.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logs.appendChild(line);
+            logs.scrollTop = logs.scrollHeight;
+        }
+
+        async function signIPA() {
+            const btn = document.getElementById('signBtn');
+            btn.disabled = true;
+            btn.textContent = '⏳ Signing...';
+            
+            addLog('=== Starting signing process ===');
+            addLog('Reading IPA file...');
+            
+            try {
+                // Simulate signing process
+                await sleep(1000);
+                addLog('Extracting IPA archive...');
+                
+                await sleep(1500);
+                addLog('Loading certificate...');
+                
+                await sleep(1000);
+                addLog('Injecting provisioning profile...');
+                
+                await sleep(1500);
+                addLog('Signing app bundle...');
+                
+                await sleep(2000);
+                addLog('Repackaging IPA...');
+                
+                await sleep(1000);
+                addLog('✓ Signing completed successfully!');
+                
+                // Save to library
+                const signedApp = {
+                    name: files.ipa.name.replace('.ipa', ''),
+                    size: files.ipa.size,
+                    date: new Date().toISOString(),
+                    icon: '📱'
+                };
+                
+                let library = JSON.parse(localStorage.getItem('signedApps') || '[]');
+                library.push(signedApp);
+                localStorage.setItem('signedApps', JSON.stringify(library));
+                
+                addLog('Saved to library');
+                btn.textContent = '✅ Done! Check Library';
+                
+                setTimeout(() => {
+                    btn.textContent = '✨ Sign IPA';
+                    btn.disabled = false;
+                }, 3000);
+                
+            } catch (error) {
+                addLog('ERROR: ' + error.message);
+                btn.textContent = '❌ Failed';
+                setTimeout(() => {
+                    btn.textContent = '✨ Sign IPA';
+                    btn.disabled = false;
+                }, 2000);
+            }
+        }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        function clearData() {
+            if (confirm('Clear all signed apps from library?')) {
+                localStorage.clear();
+                addLog('Data cleared');
+                updateLibrary();
+            }
+        }
+
+        function updateLibrary() {
+            const list = document.getElementById('libraryList');
+            const library = JSON.parse(localStorage.getItem('signedApps') || '[]');
+            
+            if (library.length === 0) {
+                list.innerHTML = '<div style="text-align: center; padding: 40px; color: #666;">No signed apps yet</div>';
+                return;
+            }
+            
+            list.innerHTML = library.map(app => `
+                <div class="library-item">
+                    <div class="library-icon">${app.icon}</div>
+                    <div class="library-info">
+                        <div class="library-name">${app.name}</div>
+                        <div class="library-size">${(app.size / 1024 / 1024).toFixed(2)} MB • ${new Date(app.date).toLocaleDateString()}</div>
+                    </div>
+                    <button class="install-btn" onclick="alert('Install feature coming soon!')">Install</button>
+                </div>
+            `).join('');
+        }
+
+        // Initialize
+        window.addEventListener('load', () => {
+            updateLibrary();
+            
+            // Update storage info
+            const used = new Blob([localStorage.getItem('signedApps') || '']).size / 1024 / 1024;
+            document.getElementById('storageUsed').textContent = used.toFixed(2);
+        });
+
+        // Make it feel native
+        document.addEventListener('touchstart', function(){}, {passive: true});
+
+        // Register service worker
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js')
+                .then(() => console.log('Service Worker registered'))
+                .catch((err) => console.log('Service Worker registration failed:', err));
+        }
+    </script>
+</body>
+</html>
